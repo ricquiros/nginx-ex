@@ -1,4 +1,15 @@
 
+name: Build OpenShift S2I
+
+'on':
+  push:
+  workflow_dispatch:
+
+jobs:
+  check-webhook:
+    runs-on: ubuntu-latest
+
+    steps:
       - name: Check webhook configuration
         env:
           OPENSHIFT_WEBHOOK_URL: ${{ secrets.OPENSHIFT_WEBHOOK_URL }}
@@ -19,4 +30,3 @@
           esac
 
           echo "Webhook URL is configured correctly"
-
