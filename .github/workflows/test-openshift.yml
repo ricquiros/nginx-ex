@@ -1,0 +1,18 @@
+
+name: Test OpenShift connectivity
+
+on:
+  workflow_dispatch:
+
+jobs:
+  connectivity:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check OpenShift API DNS
+        run: |
+          getent hosts api.rm2.thpm.p1.openshiftapps.com
+
+      - name: Check OpenShift API HTTPS
+        run: |
+          curl -sS -I --connect-timeout 10 --max-time 15 \
+            https://api.rm2.thpm.p1.openshiftapps.com:6443/healthz
