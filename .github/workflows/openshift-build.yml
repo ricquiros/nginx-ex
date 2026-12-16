@@ -1,0 +1,23 @@
+
+name: Build OpenShift S2I
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  trigger-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Trigger OpenShift build
+        env:
+          OPENSHIFT_API: ${{ vars.OPENSHIFT_API }}
+          OPENSHIFT_TOKEN: ${{ secrets.OPENSHIFT_TOKEN }}
+        run: |
+          curl --silent --show-error --fail-with-body \
+            --request POST \
+            --header "Authorization: Bearer ${OPENSHIFT_TOKEN}" \
+            --header "Content-Type: application/json" \
+            --data '{"kind":"BuildRequest","apiVersion":"build.openshift.io/v1"}' \
+            "${OPENSHIFT_API}/apis/build.openshift.io/v1/namespaces/ricquiros-dev/buildconfigs/web-s2i/instantiate"
