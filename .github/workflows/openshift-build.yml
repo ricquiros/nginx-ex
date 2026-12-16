@@ -6,27 +6,32 @@ name: Build OpenShift S2I
   workflow_dispatch:
 
 jobs:
-  check-webhook:
+  trigger-build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Check webhook configuration
+      - name: Trigger OpenShift build
         env:
           OPENSHIFT_WEBHOOK_URL: ${{ secrets.OPENSHIFT_WEBHOOK_URL }}
         run: |
           if [ -z "$OPENSHIFT_WEBHOOK_URL" ]; then
-            echo "ERROR: Webhook secret is empty"
+            echo "ERROR: Webhook URL is empty"
             exit 1
           fi
 
-          case "$OPENSHIFT_WEBHOOK_URL" in
-            https://*)
-              echo "OK: Webhook secret exists and uses HTTPS"
-              ;;
-            *)
-              echo "ERROR: Webhook URL must use HTTPS"
-              exit 1
-              ;;
-          esac
+          HTTP_CODE=$(curl --silent --show-error \
+            --output response.txt \
+            --write-out "%{http_code}" \
+            --request POST \
+            --header "Content-Type: application/json" \
+            --data '{}' \
+            "$OPENSHIFT_WEBHOOK_URL")
 
-          echo "Webhook URL is configured correctly"
+          echo "OpenShift HTTP response: $HTTP_CODE"
+
+          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
+            cat response.txt
+            exit 1
+          fi
+
+          echo "OpenShift accepted the build request"
