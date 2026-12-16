@@ -12,12 +12,10 @@ jobs:
     steps:
       - name: Trigger OpenShift build
         env:
-          OPENSHIFT_API: ${{ vars.OPENSHIFT_API }}
-          OPENSHIFT_TOKEN: ${{ secrets.OPENSHIFT_TOKEN }}
+          OPENSHIFT_WEBHOOK_URL: ${{ secrets.OPENSHIFT_WEBHOOK_URL }}
         run: |
           curl --silent --show-error --fail-with-body \
             --request POST \
-            --header "Authorization: Bearer ${OPENSHIFT_TOKEN}" \
             --header "Content-Type: application/json" \
-            --data '{"kind":"BuildRequest","apiVersion":"build.openshift.io/v1"}' \
-            "${OPENSHIFT_API}/apis/build.openshift.io/v1/namespaces/ricquiros-dev/buildconfigs/web-s2i/instantiate"
+            --data '{}' \
+            "${OPENSHIFT_WEBHOOK_URL}"
