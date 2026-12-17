@@ -1,11 +1,22 @@
 
-      - name: Diagnose webhook URL
+name: Build OpenShift S2I
+
+'on':
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate webhook secret
         env:
           WEBHOOK_SECRET: ${{ secrets.OPENSHIFT_WEBHOOK_SECRET }}
         run: |
-          python3 - <<'PY'
-          import os
-          import re
+          python3 -c '
+          import os, re
           from urllib.parse import urlparse
 
           secret = os.environ.get("WEBHOOK_SECRET", "")
@@ -15,15 +26,15 @@
               "/buildconfigs/web-s2i/webhooks/"
               + secret + "/generic"
           )
+          p = urlparse(url)
 
-          parsed = urlparse(url)
+          print("Secret present:", bool(secret))
+          print("Secret length:", len(secret))
+          print("Secret format:", bool(re.fullmatch(r"[A-Za-z0-9]+", secret)))
+          print("HTTPS:", p.scheme == "https")
+          print("Host correct:", p.hostname == "api.rm2.thpm.p1.openshiftapps.com")
+          print("Port correct:", p.port == 6443)
 
-          print("Secreto presente:", bool(secret))
-          print("Longitud del secreto:", len(secret))
-          print("Caracteres válidos:", bool(re.fullmatch(r"[A-Za-z0-9]+", secret)))
-          print("URL HTTPS:", parsed.scheme == "https")
-          print("Host:", parsed.hostname)
-          print("Puerto:", parsed.port)
-          print("URL sin espacios:", not any(c.isspace() for c in url))
-          print("URL válida:", parsed.scheme == "https" and parsed.hostname == "api.rm2.thpm.p1.openshiftapps.com" and parsed.port == 6443 and bool(re.fullmatch(r"[A-Za-z0-9]+", secret)))
-          PY
+          if not secret or not re.fullmatch(r"[A-Za-z0-9]+", secret):
+              raise SystemExit("Invalid webhook secret")
+          '
