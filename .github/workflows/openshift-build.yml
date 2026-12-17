@@ -3,6 +3,8 @@ name: Build OpenShift S2I
 
 'on':
   push:
+    branches:
+      - master
   workflow_dispatch:
 
 jobs:
@@ -10,28 +12,19 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Trigger OpenShift build
+      - name: Trigger OpenShift S2I build
         env:
-          OPENSHIFT_WEBHOOK_URL: ${{ secrets.OPENSHIFT_WEBHOOK_URL }}
+          WEBHOOK_SECRET: ${{ secrets.OPENSHIFT_WEBHOOK_SECRET }}
         run: |
-          if [ -z "$OPENSHIFT_WEBHOOK_URL" ]; then
-            echo "ERROR: Webhook URL is empty"
-            exit 1
-          fi
+          set -e
 
-          HTTP_CODE=$(curl --silent --show-error \
-            --output response.txt \
-            --write-out "%{http_code}" \
+          URL="https://api.rm2.thpm.p1.openshiftapps.com:6443/apis/build.openshift.io/v1/namespaces/ricquiros-dev/buildconfigs/web-s2i/webhooks/${WEBHOOK_SECRET}/generic"
+
+          curl --silent --show-error --fail-with-body \
             --request POST \
             --header "Content-Type: application/json" \
             --data '{}' \
-            "$OPENSHIFT_WEBHOOK_URL")
+            "$URL"
 
-          echo "OpenShift HTTP response: $HTTP_CODE"
+          echo "OpenShift accepted the build request."
 
-          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
-            cat response.txt
-            exit 1
-          fi
-
-          echo "OpenShift accepted the build request"
