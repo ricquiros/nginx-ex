@@ -8,33 +8,47 @@ name: Build OpenShift S2I
   workflow_dispatch:
 
 jobs:
-  diagnose:
+  trigger-build:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Validate webhook secret
+      - name: Trigger OpenShift S2I build
         env:
           WEBHOOK_SECRET: ${{ secrets.OPENSHIFT_WEBHOOK_SECRET }}
         run: |
-          python3 -c '
-          import os, re
-          from urllib.parse import urlparse
+          python3 - <<'PY'
+          import os
+          import urllib.request
+          import urllib.error
 
-          secret = os.environ.get("WEBHOOK_SECRET", "")
+          secret = os.environ["WEBHOOK_SECRET"].strip()
+
+          if not secret:
+              raise SystemExit("Webhook secret is empty")
+
           url = (
               "https://api.rm2.thpm.p1.openshiftapps.com:6443"
               "/apis/build.openshift.io/v1/namespaces/ricquiros-dev"
               "/buildconfigs/web-s2i/webhooks/"
               + secret + "/generic"
           )
-          p = urlparse(url)
 
-          print("Secret present:", bool(secret))
-          print("Secret length:", len(secret))
-          print("Secret format:", bool(re.fullmatch(r"[A-Za-z0-9]+", secret)))
-          print("HTTPS:", p.scheme == "https")
-          print("Host correct:", p.hostname == "api.rm2.thpm.p1.openshiftapps.com")
-          print("Port correct:", p.port == 6443)
+          request = urllib.request.Request(
+              url,
+              data=b"{}",
+              headers={"Content-Type": "application/json"},
+              method="POST"
+          )
 
-          if not secret or not re.fullmatch(r"[A-Za-z0-9]+", secret):
-              raise SystemExit("Invalid webhook secret")
-          '
+          try:
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  print("HTTP:", response.status)
+                  print("OpenShift accepted the build request")
+          except urllib.error.HTTPError as error:
+              print("HTTP error:", error.code)
+              raise SystemExit(1)
+          except Exception as error:
+              print("Request failed:", type(error).__name__)
+              raise SystemExit(1)
+          PY
+
