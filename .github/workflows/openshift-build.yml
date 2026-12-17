@@ -1,30 +1,29 @@
 
-name: Build OpenShift S2I
-
-'on':
-  push:
-    branches:
-      - master
-  workflow_dispatch:
-
-jobs:
-  trigger-build:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Trigger OpenShift S2I build
+      - name: Diagnose webhook URL
         env:
           WEBHOOK_SECRET: ${{ secrets.OPENSHIFT_WEBHOOK_SECRET }}
         run: |
-          set -e
+          python3 - <<'PY'
+          import os
+          import re
+          from urllib.parse import urlparse
 
-          URL="https://api.rm2.thpm.p1.openshiftapps.com:6443/apis/build.openshift.io/v1/namespaces/ricquiros-dev/buildconfigs/web-s2i/webhooks/${WEBHOOK_SECRET}/generic"
+          secret = os.environ.get("WEBHOOK_SECRET", "")
+          url = (
+              "https://api.rm2.thpm.p1.openshiftapps.com:6443"
+              "/apis/build.openshift.io/v1/namespaces/ricquiros-dev"
+              "/buildconfigs/web-s2i/webhooks/"
+              + secret + "/generic"
+          )
 
-          curl --silent --show-error --fail-with-body \
-            --request POST \
-            --header "Content-Type: application/json" \
-            --data '{}' \
-            "$URL"
+          parsed = urlparse(url)
 
-          echo "OpenShift accepted the build request."
-
+          print("Secreto presente:", bool(secret))
+          print("Longitud del secreto:", len(secret))
+          print("Caracteres válidos:", bool(re.fullmatch(r"[A-Za-z0-9]+", secret)))
+          print("URL HTTPS:", parsed.scheme == "https")
+          print("Host:", parsed.hostname)
+          print("Puerto:", parsed.port)
+          print("URL sin espacios:", not any(c.isspace() for c in url))
+          print("URL válida:", parsed.scheme == "https" and parsed.hostname == "api.rm2.thpm.p1.openshiftapps.com" and parsed.port == 6443 and bool(re.fullmatch(r"[A-Za-z0-9]+", secret)))
+          PY
