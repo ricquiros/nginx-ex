@@ -19,18 +19,17 @@ jobs:
           python3 - <<'PY'
           import os
           import urllib.request
+          import urllib.parse
           import urllib.error
 
           secret = os.environ["WEBHOOK_SECRET"].strip()
-
-          if not secret:
-              raise SystemExit("Webhook secret is empty")
+          encoded_secret = urllib.parse.quote(secret, safe="")
 
           url = (
               "https://api.rm2.thpm.p1.openshiftapps.com:6443"
               "/apis/build.openshift.io/v1/namespaces/ricquiros-dev"
               "/buildconfigs/web-s2i/webhooks/"
-              + secret + "/generic"
+              + encoded_secret + "/generic"
           )
 
           request = urllib.request.Request(
@@ -46,9 +45,9 @@ jobs:
                   print("OpenShift accepted the build request")
           except urllib.error.HTTPError as error:
               print("HTTP error:", error.code)
+              print("OpenShift rejected the request.")
               raise SystemExit(1)
           except Exception as error:
               print("Request failed:", type(error).__name__)
               raise SystemExit(1)
           PY
-
